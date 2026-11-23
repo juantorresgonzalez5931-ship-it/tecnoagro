@@ -36,6 +36,8 @@ class _FormularioState extends State<Formulario> {
     super.initState();
     _tapTerminos = TapGestureRecognizer()..onTap = () => abrirTerminos(context);
     _tapPrivacidad = TapGestureRecognizer()..onTap = () => abrirPrivacidad(context);
+    // Actualiza la lista de requisitos mientras se escribe la contraseña.
+    _passwordCtrl.addListener(() => setState(() {}));
   }
 
   @override
@@ -84,7 +86,11 @@ class _FormularioState extends State<Formulario> {
       return 'Escribe un correo electrónico válido';
     }
     if (!RegExp(r'^\d{10}$').hasMatch(_telefonoCtrl.text.trim())) return 'El teléfono debe tener 10 dígitos';
-    if (_passwordCtrl.text.length < 6) return 'La contraseña debe tener al menos 6 caracteres';
+    final pass = _passwordCtrl.text;
+    if (pass.length < 6) return 'La contraseña debe tener al menos 6 caracteres';
+    if (!RegExp(r'[A-Z]').hasMatch(pass)) return 'La contraseña debe incluir una letra mayúscula';
+    if (!RegExp(r'[a-z]').hasMatch(pass)) return 'La contraseña debe incluir una letra minúscula';
+    if (!RegExp(r'\d').hasMatch(pass)) return 'La contraseña debe incluir al menos un número';
     if (!_aceptaTerminos) return 'Debes aceptar los términos y condiciones y la política de privacidad';
     return null;
   }
@@ -137,6 +143,30 @@ class _FormularioState extends State<Formulario> {
           ),
         ),
       );
+
+  /// Una línea de la lista de requisitos de la contraseña.
+  Widget _requisito(String texto, bool cumple) {
+    final color = cumple ? AppColors.verdePrimario : Colors.grey.shade500;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(children: [
+        Icon(cumple ? Icons.check_circle : Icons.circle_outlined, size: 16, color: color),
+        const SizedBox(width: 8),
+        Text(texto, style: TextStyle(color: color, fontSize: 12.5)),
+      ]),
+    );
+  }
+
+  /// Lista de requisitos que se marca en vivo mientras se escribe.
+  Widget _requisitosPassword() {
+    final p = _passwordCtrl.text;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _requisito('Mínimo 6 caracteres', p.length >= 6),
+      _requisito('Una letra mayúscula', RegExp(r'[A-Z]').hasMatch(p)),
+      _requisito('Una letra minúscula', RegExp(r'[a-z]').hasMatch(p)),
+      _requisito('Un número', RegExp(r'\d').hasMatch(p)),
+    ]);
+  }
 
   /// Casilla de aceptación con enlaces a los términos y a la política de privacidad.
   Widget _aceptacion() {
@@ -231,7 +261,7 @@ class _FormularioState extends State<Formulario> {
               ),
               AppTextField(
                 label: 'Contraseña',
-                hint: 'Mínimo 6 caracteres',
+                hint: 'Mayúscula, minúscula y número',
                 controller: _passwordCtrl,
                 obscureText: !_verPassword,
                 textInputAction: TextInputAction.done,
@@ -243,6 +273,8 @@ class _FormularioState extends State<Formulario> {
                 ),
               ),
             ]),
+            const SizedBox(height: 10),
+            Align(alignment: Alignment.centerLeft, child: _requisitosPassword()),
             const SizedBox(height: 18),
             _aceptacion(),
             const SizedBox(height: 20),
